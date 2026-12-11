@@ -95,7 +95,7 @@ int main(int argc, char **argv)
     */
     // edgecase
     long long len = 0;
-    if (n > 4) {
+    if (n >= 4) {
       len = n - 3; // 0, 1, 2 เราไม่เอา
     }
     long long base = len / t;  // เทรดแต่ละเทรดได้ง่าย
@@ -120,19 +120,51 @@ int main(int argc, char **argv)
     /*
     สร้างเทรดจริงๆเลยแล้วแบ่งงานไปใส่แต่ละเทรด
     */
+    for (int i = 0; i < t; ++i) {
+      int err = pthread_create(&tid[i], NULL, worker, &args[i]);
 
-    /* TODO 4: wait for every thread with pthread_join(). Then add up the
-     *         counts into total, and take the MAXIMUM of args[i].largest
-     *         into largest. */
+      if (err != 0) {
+        fprintf(err, "ptread create file\n");
+        free(tid);
+        free(args);
+        return EXIT_FAILURE;
+      }
+    }
+
+      /* TODO 4: wait for every thread with pthread_join(). Then add up the
+       *         counts into total, and take the MAXIMUM of args[i].largest
+       *         into largest. */
+    /*
+    TODO 3 สร้างเทรดแล้วทำงาน
+    TODO 4 เอา result มารวมกัน
+    เอา count ทุกเทรดมารวมกัน
+    man ptread_join บอกว่า
+    RETURN VALUE
+       On success, pthread_join() returns 0; on error, it returns an error
+    number.
+    สำหรับการ handle error handling
+    */
     long total = 0;
     long largest = 0;
+
+    for (int i = 0; i < t; ++i) {
+      int err = pthread_join(tid[i], NULL);
+      if (err != 0) {
+        fprintf(stderr, "pthread_join failed\n");
+        free(tid);
+        free(args);
+        return EXIT_FAILURE;
+      }
+      total += args[i].count;
+      if (args[i].largest > largest) {
+        largest = args[i].largest;
+      }
+    }
 
     double t1 = now_sec();
 
     print_result(total, largest, t1 - t0);
 
-    (void)worker; /* remove these two lines once you use n and worker */
-    (void)n;
     free(tid);
     free(args);
     return 0;
