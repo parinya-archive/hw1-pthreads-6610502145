@@ -44,10 +44,33 @@ static int get_chunk(long *lo, long *hi)
      *         advance next_start, unlock. Return 0 if next_start >= limit.
      *         Keep the locked part as short as possible, and make sure
      *         EVERY path unlocks the mutex.                                  */
-    (void)lo;     /* remove these three lines when you implement TODO 1 */
-    (void)hi;
-    (void)&lock;
-    return 0;
+    /*
+    ระบบแจกงานในระบบนี้คือมีงานแล้วยิงเข้าไปนแต่ละเทรด
+    ระบบ get_chunk คือ fucntion แจกจ่ายงาน
+    จะทำการของานแล้วค้นหา twim primes
+    แล้วก็ขอ chunk
+    แล้วก็ค้นหา twin prime เรื่อยๆจนกว่าจะหมด
+    */
+
+    pthread_mutex_lock(&lock);
+
+    // งานหมด
+    if (next_start >= limit) {
+      pthread_mutex_unlock(&lock);
+      return 0;
+    }
+
+    *lo = next_start;
+    long end = next_start + chunk;
+    if (end > limit) {
+      end = limit;
+    }
+    *hi = end;
+
+    next_start = end;
+
+    pthread_mutex_unlock(&lock);
+    return 1; // have a work
 }
 
 static void *worker(void *p)
@@ -58,10 +81,22 @@ static void *worker(void *p)
      *         test p and p+2 with is_prime(). Keep the count and the largest
      *         p in LOCAL variables; stop when get_chunk() returns 0.
      *         Store them in a->count and a->largest at the end.              */
+    /*
+    ค่อยหยิบงานจาก get_chunk เรื่อยๆจนกว่างานจะหมด
+    */
     a->count = 0;
     a->largest = 0;
 
-    return NULL;
+    for (long long lo = 0, hi = 0; get_chunk(&lo, &hi) == 1;) {
+      for (long long i = lo; i < hi; i ++) {
+        if (is_prime(i) && is_prime(i+2)) {
+          a->count += 1;
+          a->largest = i;
+        }
+      }
+    }
+
+      return NULL;
 }
 
 int main(int argc, char **argv)
@@ -85,15 +120,51 @@ int main(int argc, char **argv)
     /* TODO 3: create t threads running worker(&args[i]) (set args[i].id),
      *         join them all, then add up args[i].count into total and take
      *         the MAXIMUM of args[i].largest into largest.                   */
+    /*
+        กำหนด id แต่ละเทรด
+        สร้างเทรด จำนวน t เทรด
+        สร้าง worker ในเทรด แล้วให้แต่ละ worker เรียก chunk
+        ใช้การ join รวม result ทุกงาน
+
+        ทำการเอาทุก count มารวมกัน
+        comparsion max อะไร max ที่ max ที่สุด
+    */
     long total = 0;
     long largest = 0;
 
+    // สร้างเทรดแล้วคำนวณ
+    for (int i = 0; i < t; i++){
+      args[i].id = i;
+      int err = pthread_create(&tid[i], NULL, worker, &args[i]);
+    //   ถ้าสร้างผ่านมัน return 0
+      if (err != 0) {
+        fprintf(stderr, "pthread_create failed\n");
+        for (int j = 0; j < i; j++) {
+          pthread_join(tid[j], NULL);
+        }
+        free(tid);
+        free(args);
+        return EXIT_FAILURE;
+      }
+
+    }
+    for (int i = 0; i < t; ++i) {
+      int err = pthread_join(tid[i], NULL);
+      if (err != 0) {
+        fprintf(stderr, "join fail");
+        free(tid);
+        free(args);
+        return EXIT_SUCCESS;
+      }
+      total += args[i].count;
+      if (args[i].largest > largest) {
+        largest = args[i].largest;
+      }
+    }
     double t1 = now_sec();
 
     print_result(total, largest, t1 - t0);
 
-    (void)worker; /* remove these two lines once you call worker in TODO 3 */
-    (void)get_chunk;
     free(tid);
     free(args);
     return 0;
