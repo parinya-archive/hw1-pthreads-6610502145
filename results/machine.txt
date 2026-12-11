@@ -1,4 +1,4 @@
-# date: 2026-12-11 06:33 UTC
+# date: 2026-12-11 07:47 UTC
 # nproc: 16
 Architecture:                            x86_64
 CPU op-mode(s):                          32-bit, 64-bit
@@ -14,7 +14,7 @@ Thread(s) per core:                      2
 Core(s) per socket:                      12
 Socket(s):                               1
 Stepping:                                2
-CPU(s) scaling MHz:                      16%
+CPU(s) scaling MHz:                      59%
 CPU max MHz:                             4700.0000
 CPU min MHz:                             400.0000
 BogoMIPS:                                6374.40
