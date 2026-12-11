@@ -40,8 +40,31 @@ static void *worker(void *p)
      *         prime (use is_prime()). Count the pairs and remember the
      *         largest p, in LOCAL variables. Store them in a->count and
      *         a->largest once, at the end.                                   */
-    a->count = 0;
-    a->largest = 0;
+    /*
+    example input
+    lo = 3
+    hi = 10
+    เราก็ตรวจสอบตั้งแต่ 3, 4, 5, 6, 7, 8, 9 ไม่เอา 10 เพราะวงเล็บเปิด
+
+    3 กับ 3+2 เป็น twin prime ไหม คำตอบคือใช่ count = 1, largest =  3
+    4 กับ 4+2 ไม่ใช่ twin prime ก็ skip เพราะว่าเลขคู่
+    5 กับ 5+2 เป็น twin prime ก็ count += 1 -> count = 2, largest = 5
+    6 กับ 6+2 ไม่ใช่
+    7 กับ 7+2 , 7 เป็น แต่ 9 % 3 == 0, 9 ไม่ใช่จำนานเฉาพะ
+    คำตอบคือ count = 2 largest = 5
+    */
+
+    long long count = 0;
+    long long largest = 0;
+
+    for (long long i = a->lo; i < a->hi; i++) {
+        if (is_prime(i) && is_prime(i+2)) {
+          count++;
+          largest = i;
+        }
+    }
+    a->count = count;
+    a->largest = largest;
 
     return NULL;
 }
@@ -65,13 +88,42 @@ int main(int argc, char **argv)
      *         Hint: let len = number of candidates (it is 0 when n < 4).
      *         Each thread gets len / t candidates; the first (len % t)
      *         threads get one extra.                                        */
+    /*
+    แบ่ง candidate ให้แต่ละ threads
+    n = 101 ก็จะมี เลข 2...100 แบ่งให้ 4 tread ก็ tread ละ  (100-2) >> 2 = 24 แต่ละเทรดที่ 24 ง่าน
+    (100-2) % 4 = 2 อีก 2 งานอยู่ในเทรด 1
+    */
+    // edgecase
+    long long len = 0;
+    if (n > 4) {
+      len = n - 3; // 0, 1, 2 เราไม่เอา
+    }
+    long long base = len / t;  // เทรดแต่ละเทรดได้ง่าย
+    long long extra = len % t;  // เทรด 1 ได้งาน
+    long long cur = 2; // block  current
 
-    /* TODO 3: start t threads with pthread_create(), thread i runs
-     *         worker(&args[i]). Check the return value (non-zero = error).   */
+    // main case
+    for (int i = 0; i < t; ++i) {
+      long size = base;
+      if (i < extra) {
+        size++;
+      }
+      args[i].id = i;
+      args[i].lo = cur;
+      args[i].hi = cur + size;
+
+      cur = cur + size; // forware to next เทรด
+    }
+
+      /* TODO 3: start t threads with pthread_create(), thread i runs
+       *         worker(&args[i]). Check the return value (non-zero = error). */
+    /*
+    สร้างเทรดจริงๆเลยแล้วแบ่งงานไปใส่แต่ละเทรด
+    */
 
     /* TODO 4: wait for every thread with pthread_join(). Then add up the
      *         counts into total, and take the MAXIMUM of args[i].largest
-     *         into largest.                                                  */
+     *         into largest. */
     long total = 0;
     long largest = 0;
 
