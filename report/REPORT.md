@@ -20,7 +20,7 @@ Core(s) per socket: 12
 
 How many **physical** cores does your machine have? (Hint: CPU(s) ÷ Thread(s) per core.)
 
-> Your answer:
+> Your answer: 8
 
 ---
 
@@ -75,14 +75,14 @@ for c in 1 1000 1000000; do ./bin/twins_dynamic 10000000 T $c; done
 
 Explain why a very small chunk and a very large chunk are both slower than 1000.
 
-> Your answer:
+> Your answer: ระบบการจองงานและการทำให้ภาระงานมันไม่เท่ากัน เพราะระบบบนี้มีการ sync ต่างๆด้วย
 
 ### Q4. More threads than cores
 Run the benchmark with more threads than you have physical cores, for example
 `THREADS="1 2 4 8 16" make bench && make plot` (keep this plot separate, or
 describe the numbers). What happens to the speedup, and why?
 
-> Your answer:
+> Your answer: speedup ไม่มีหน่วยประมวลผลจริงเพิ่ม hardware limit คอมผมมีแค่ 12 core สร้าง 16 เทรดทำแบบ 16 งาน 100% ไม่ได้
 
 ### Q5. Data race
 Run `./bin/race_demo 4` and paste the output:
