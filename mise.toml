@@ -1,2 +1,5 @@
 [tools]
 clang = "latest"
+make = "latest"
+python = "latest"
+uv = "latest"
